@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, FileSearch, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowRight, FileSearch, FlaskConical, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { StatCard } from '@/components/dashboard/StatCard'
 import { RecentEventsList } from '@/components/dashboard/RecentEventsList'
@@ -96,6 +96,12 @@ export function DashboardPage() {
           <StatCard key={card.label} icon={card.icon} label={card.label} loading={dashboard.isPending} error={dashboard.isError && !data} value={card.value ?? 0} />
         ))}
       </div>
+
+      <Link to="/detections" className="mt-3 flex flex-wrap items-center gap-4 rounded-md border border-accent-primary/30 bg-bg-secondary p-4 transition-colors hover:border-accent-primary">
+        <div className="rounded-md border border-accent-primary/20 bg-accent-primary/10 p-3"><FlaskConical className="size-5 text-accent-primary" /></div>
+        <div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase tracking-widest text-accent-primary">From observation to detection</p><h2 className="mt-1 text-sm font-semibold">Your evidence. Your hypothesis. Your rule.</h2><p className="mt-1 text-xs text-text-secondary">Trace event relationships, replay the timeline and test explainable Sigma drafts.</p></div>
+        <span className="flex items-center gap-2 text-xs text-accent-primary">Open Detection Lab <ArrowRight className="size-4" /></span>
+      </Link>
 
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[3fr_2fr]">
         {dashboard.isPending ? (

@@ -19,7 +19,7 @@ export function Layout() {
     <div className="flex h-screen min-h-[480px] overflow-hidden bg-bg-primary text-text-primary">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        {pathname !== '/ioc' && pathname !== '/events' && pathname !== '/attack' && pathname !== '/scans' && pathname !== '/incidents' && <CommandBar placeholder={placeholders[pathname] ?? 'Search SentinelBoard...'} />}
+        {!['/ioc', '/events', '/attack', '/scans', '/incidents', '/detections'].includes(pathname) && <CommandBar placeholder={placeholders[pathname] ?? 'Search SentinelBoard...'} />}
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <Outlet />
         </main>

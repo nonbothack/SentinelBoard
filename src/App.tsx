@@ -14,6 +14,7 @@ const IncidentsPage = lazy(() => import('@/pages/IncidentsPage').then((module) =
 const LoginPage = lazy(() => import('@/pages/LoginPage').then((module) => ({ default: module.LoginPage })))
 const SignupPage = lazy(() => import('@/pages/SignupPage').then((module) => ({ default: module.SignupPage })))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const DetectionLabPage = lazy(() => import('@/pages/DetectionLabPage').then((module) => ({ default: module.DetectionLabPage })))
 
 function PageLoading() {
   return (
@@ -67,6 +68,7 @@ function AppRoutes() {
           <Route path="scans" element={<LazyPage><ScanResultsPage /></LazyPage>} />
           <Route path="incidents" element={<LazyPage><IncidentsPage /></LazyPage>} />
           <Route path="settings" element={<LazyPage><SettingsPage /></LazyPage>} />
+          <Route path="detections" element={<LazyPage><DetectionLabPage /></LazyPage>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Route>

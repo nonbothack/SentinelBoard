@@ -25,6 +25,7 @@ Sources: [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/kno
 - **Dashboard:** workspace counts and recent events and incidents, queried from the signed-in user's data.
 - **IOC enrichment:** validate and submit IP addresses, domains, URLs, MD5 hashes, and SHA-256 hashes; view cached results and provider summaries from VirusTotal, AbuseIPDB, and AlienVault OTX where supported.
 - **Security event feed:** import event JSON, filter events, inspect details, tag events with MITRE ATT&CK techniques, and receive new events through Supabase Realtime. Bundled development events are labeled as fictional telemetry; imported and live workspace events retain their own provenance.
+- **Detection Lab:** explore observed host/IP relationships, replay an event timeline, test six explainable Windows process rules, tune conditions, and export Sigma drafts or a scoped investigation brief. Analyze workspace events or a local file entirely in the browser. [Workflow and limits](docs/detection-lab.md).
 - **ATT&CK map:** search the bundled Enterprise ATT&CK technique data and review event tags.
 - **Scan results:** upload Nuclei JSON/JSONL or Nmap XML results up to 10 MB. Files are parsed in the browser; the source file is stored in a private Supabase Storage bucket.
 - **Incident tracker:** create incidents, transition their status, attach events and IOCs, review an activity timeline, and download a Markdown report.

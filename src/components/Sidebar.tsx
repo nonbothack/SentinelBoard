@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   FileSearch,
+  FlaskConical,
   LayoutDashboard,
   LogOut,
   Radio,
@@ -17,6 +18,7 @@ const primaryLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/ioc', label: 'IOC Enrichment', icon: Search },
   { to: '/events', label: 'Event Feed', icon: Radio },
+  { to: '/detections', label: 'Detection Lab', icon: FlaskConical },
   { to: '/attack', label: 'ATT&CK Map', icon: Target },
   { to: '/scans', label: 'Scan Results', icon: FileSearch },
   { to: '/incidents', label: 'Incidents', icon: ShieldAlert },

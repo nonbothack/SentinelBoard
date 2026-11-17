@@ -69,6 +69,7 @@ These features directly demonstrate senior-level SOC operations, detection engin
 * **Resume Impact:** Demonstrates understanding of federal vulnerability management mandates and risk-based prioritization.
 
 ### 3.2 Detection Engineering: Sigma & YARA Rule Generator
+* **Status: Sigma drafting implemented in Detection Lab.** Six experimental Windows process rules support explainable matching, literal condition tuning, and Sigma YAML export. Custom logic receives a new identity and drops inherited ATT&CK claims. SIEM compilation, YARA, and Snort/Suricata generation remain planned. See [Detection Lab](docs/detection-lab.md).
 * **Concept:** Bridge incident investigation to proactive defense by generating detection rules directly from observed attacker behavior.
 * **Implementation:**
   * Add a "Generate Detection Rule" button on any Event or Incident detail drawer.
@@ -79,6 +80,7 @@ These features directly demonstrate senior-level SOC operations, detection engin
 * **Resume Impact:** Shows fluency in modern Detection-as-Code practices and cross-SIEM portability.
 
 ### 3.3 Relational Attack Graph (Visual Threat Chain)
+* **Status: Observed evidence graph implemented in Detection Lab.** A native SVG view links hosts and IPs that co-occur in events, with entity filters and chronological replay. It makes no causal attack-chain claim. Technique/incident nodes and automated case attachment remain planned.
 * **Concept:** Analysts triage complex threats faster using node-link graph visualizations rather than paginated tables.
 * **Implementation:**
   * Implement an interactive attack chain canvas using React Flow or Cytoscape.js.
