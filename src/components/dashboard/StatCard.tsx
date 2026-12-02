@@ -1,28 +1,34 @@
-import type { LucideIcon } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface StatCardProps {
   label: string
+  description?: string
   value?: number
-  icon: LucideIcon
   loading?: boolean
   error?: boolean
 }
 
-export function StatCard({ label, value = 0, icon: Icon, loading = false, error = false }: StatCardProps) {
+export function StatCard({ label, description, value = 0, loading = false, error = false }: StatCardProps) {
   return (
-    <section className="flex min-h-[92px] min-w-0 items-center justify-between gap-3 border border-border-default bg-bg-secondary p-3" aria-label={label}>
-      <div className="min-w-0">
-        <p className="truncate text-xs text-text-secondary">{label}</p>
+    <section className="min-w-0 px-3 py-2 xl:px-4 xl:py-3" aria-label={label}>
+      <div className="flex items-start justify-between gap-2 xl:block">
+        <p className="text-xs text-text-secondary xl:text-sm">{label}</p>
         {loading ? (
-          <Skeleton className="mt-2 h-7 w-16" />
+          <Skeleton className="h-7 w-12 shrink-0 xl:my-2" />
         ) : error ? (
-          <p className="mt-1 font-mono text-2xl font-semibold text-text-tertiary" aria-label="Unavailable">—</p>
+          <p
+            className="shrink-0 font-mono text-xl xl:my-1 xl:text-2xl font-semibold text-text-secondary"
+            aria-label="Unavailable"
+          >
+            —
+          </p>
         ) : (
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-text-primary">{value.toLocaleString()}</p>
+          <p className="shrink-0 font-mono text-xl xl:my-1 xl:text-2xl font-semibold tabular-nums">
+            {value.toLocaleString()}
+          </p>
         )}
       </div>
-      <Icon aria-hidden="true" className="size-5 shrink-0 text-text-tertiary" />
+      {description && <p className="text-xs leading-relaxed text-text-secondary">{description}</p>}
     </section>
   )
 }

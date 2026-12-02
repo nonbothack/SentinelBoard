@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { EventList } from '@/components/events/EventList'
 import { StatCard } from '@/components/dashboard/StatCard'
 import type { Event } from '@/types/database'
-import { Activity } from 'lucide-react'
 
 const event: Event = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -47,12 +46,12 @@ describe('workbench component states', () => {
   })
 
   it('renders StatCard loading, unavailable, and populated values', () => {
-    const loading = render(<StatCard icon={Activity} label="Events" loading />)
+    const loading = render(<StatCard label="Events" loading />)
     expect(screen.getByLabelText('Events')).toBeTruthy()
     expect(loading.container.querySelector('.animate-pulse')).toBeTruthy()
-    loading.rerender(<StatCard icon={Activity} label="Events" error />)
+    loading.rerender(<StatCard label="Events" error />)
     expect(screen.getByLabelText('Unavailable')).toBeTruthy()
-    loading.rerender(<StatCard icon={Activity} label="Events" value={42} />)
+    loading.rerender(<StatCard label="Events" value={42} />)
     expect(screen.getByText('42')).toBeTruthy()
   })
 })

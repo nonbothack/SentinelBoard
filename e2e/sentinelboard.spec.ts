@@ -226,3 +226,132 @@ test('creates and revokes a one-time event ingestion token', async ({ page }) =>
   await page.getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByText('Revoked', { exact: true })).toBeVisible()
 })
+
+test('dashboard opens the selected evidence and keeps the workspace stable during navigation', async ({ page }) => {
+  const event = eventRow()
+  await mockSupabase(page, { seedSession: true, events: [event] })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  const before = await page.locator('main').boundingBox()
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Event Feed' }).hover()
+  const after = await page.locator('main').boundingBox()
+  expect(after?.x).toBe(before?.x)
+  expect(after?.width).toBe(before?.width)
+  await page.getByRole('link', { name: /SSH login failure/ }).click()
+  await expect(page).toHaveURL(new RegExp(`event=${event.id}`))
+  await expect(page.getByRole('heading', { name: event.title, exact: true })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: /Suspicious authentication activity/ }).click()
+  await expect(page).toHaveURL(new RegExp(`incident=${incidentRow().id}`))
+  await expect(page.getByRole('heading', { name: incidentRow().title, exact: true })).toBeVisible()
+})
+
+test('dashboard distinguishes an empty workspace from a failed load and can retry', async ({ page }) => {
+  let unavailable = true
+  await mockSupabase(page, {
+    seedSession: true,
+    onTable: async (_table, route) => {
+      if (unavailable) { await fulfill(route, { message: 'Database temporarily unavailable' }, 503); return true }
+      if (route.request().method() === 'HEAD') {
+        await route.fulfill({ status: 200, headers: { 'content-range': '*/0' } }); return true
+      }
+      await fulfill(route, []); return true
+    },
+  })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('alert')).toContainText('Dashboard data could not be loaded', { timeout: 25_000 })
+  await expect(page.getByLabel('Unavailable')).toHaveCount(5)
+  await expect(page.getByText('No events recorded yet')).toHaveCount(0)
+  unavailable = false
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(page.getByText('No events recorded yet')).toBeVisible()
+  await expect(page.getByText('No investigations opened')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('signup announces email confirmation without leaving a duplicate submit action', async ({ page }) => {
+  await mockSupabase(page)
+  let signupRequests = 0
+  await page.route('https://sentinelboard-test.supabase.co/auth/v1/signup**', async (route) => {
+    signupRequests += 1
+    await fulfill(route, { user, session: null })
+  })
+  await page.goto('/signup')
+  await expect(page.getByText('You’ll verify your email before signing in.')).toBeVisible()
+  await page.getByLabel('Display name').fill('Test analyst')
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password').fill('not-a-real-password')
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeFocused()
+  await expect(page.getByRole('status')).toContainText('spam folder')
+  await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0)
+  expect(signupRequests).toBe(1)
+  await page.getByRole('link', { name: 'Go to sign in' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('login distinguishes unverified email from invalid credentials and service errors', async ({ page }) => {
+  await mockSupabase(page)
+  let code = 'email_not_confirmed'
+  await page.route('https://sentinelboard-test.supabase.co/auth/v1/token?grant_type=password', async (route) => {
+    await route.fulfill({ status: 400, contentType: 'application/json', headers: { 'x-supabase-api-version': '2024-01-01', 'access-control-expose-headers': 'x-supabase-api-version' }, body: JSON.stringify({ code, msg: code }) })
+  })
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password').fill('not-a-real-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Your email is not verified yet')
+  code = 'invalid_credentials'
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Check your email and password')
+  code = 'unexpected_failure'
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Check your connection and try again')
+  await expect(page.getByLabel('Email')).toHaveValue(user.email)
+  await expect(page.getByLabel('Password')).toHaveValue('not-a-real-password')
+})
+
+test('dashboard reflows at narrow widths and keeps a visible keyboard path', async ({ page }) => {
+  await mockSupabase(page, { seedSession: true, events: [eventRow({ title: 'A'.repeat(180), hostname: 'B'.repeat(200) })] })
+  for (const width of [320, 375, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/dashboard')
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    const overflow = await page.locator('main').evaluate((element) => element.scrollWidth > element.clientWidth)
+    expect(overflow, `dashboard overflows at ${width}px`).toBe(false)
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: /Detection Lab Replay/ })).toBeFocused()
+  const outline = await page.locator(':focus').evaluate((element) => getComputedStyle(element).outlineStyle)
+  expect(outline).toBe('solid')
+})
+
+test('auth forms reflow with named controls and honor reduced motion', async ({ page }) => {
+  await mockSupabase(page)
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  for (const path of ['/login', '/signup']) {
+    for (const width of [320, 375, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { name: path === '/login' ? 'Sign in' : 'Create account', exact: true })).toBeVisible()
+      await expect(page.getByLabel('Email')).toBeVisible()
+      await expect(page.getByLabel('Password')).toBeVisible()
+      const layout = await page.locator('main').evaluate((element) => ({
+        overflow: element.scrollWidth > element.clientWidth,
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+      }))
+      expect(layout.overflow, `${path} overflows at ${width}px`).toBe(false)
+      expect(layout.scheme).toBe('dark')
+    }
+  }
+  const duration = await page.getByRole('button', { name: 'Create account', exact: true }).evaluate((element) => getComputedStyle(element).transitionDuration)
+  expect(Number.parseFloat(duration)).toBeLessThan(0.001)
+})

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, ArrowRight, FileSearch, FlaskConical, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { ArrowRight, FlaskConical } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { StatCard } from '@/components/dashboard/StatCard'
 import { RecentEventsList } from '@/components/dashboard/RecentEventsList'
@@ -28,17 +28,36 @@ function ensureSuccess(error: { message: string } | null) {
 
 async function fetchDashboardData(): Promise<DashboardData> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-  const [events24h, criticalEvents, activeIncidents, enrichedIocs, scanFindings, recentEvents, recentIncidents] = await Promise.all([
+  const [
+    events24h,
+    criticalEvents,
+    activeIncidents,
+    enrichedIocs,
+    scanFindings,
+    recentEvents,
+    recentIncidents,
+  ] = await Promise.all([
     supabase.from('events').select('id', { count: 'exact', head: true }).gte('event_time', since),
     supabase.from('events').select('id', { count: 'exact', head: true }).eq('severity', 'critical'),
-    supabase.from('incidents').select('id', { count: 'exact', head: true }).in('status', ['open', 'investigating', 'contained']),
+    supabase
+      .from('incidents')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['open', 'investigating', 'contained']),
     supabase.from('iocs').select('id, ioc_enrichments!inner(id)', { count: 'exact', head: true }),
     supabase.from('scan_findings').select('id', { count: 'exact', head: true }),
     supabase.from('events').select('*').order('event_time', { ascending: false }).limit(15),
     supabase.from('incidents').select('*').order('updated_at', { ascending: false }).limit(5),
   ])
 
-  for (const result of [events24h, criticalEvents, activeIncidents, enrichedIocs, scanFindings, recentEvents, recentIncidents]) {
+  for (const result of [
+    events24h,
+    criticalEvents,
+    activeIncidents,
+    enrichedIocs,
+    scanFindings,
+    recentEvents,
+    recentIncidents,
+  ]) {
     ensureSuccess(result.error)
   }
 
@@ -67,52 +86,93 @@ export function DashboardPage() {
 
   const data = dashboard.data
   const cards = [
-    { label: 'Events · last 24h', value: data?.counts.events24h, icon: Activity },
-    { label: 'Critical events', value: data?.counts.criticalEvents, icon: AlertTriangle },
-    { label: 'Active incidents', value: data?.counts.activeIncidents, icon: ShieldAlert },
-    { label: 'IOCs enriched', value: data?.counts.enrichedIocs, icon: ShieldCheck },
-    { label: 'Scan findings', value: data?.counts.scanFindings, icon: FileSearch },
+    { label: 'Events', description: 'Last 24 hours', value: data?.counts.events24h },
+    { label: 'Critical events', description: 'All time', value: data?.counts.criticalEvents },
+    {
+      label: 'Active incidents',
+      description: 'Open, investigating or contained',
+      value: data?.counts.activeIncidents,
+    },
+    { label: 'IOCs enriched', description: 'With enrichment records', value: data?.counts.enrichedIocs },
+    { label: 'Scan findings', description: 'All uploads', value: data?.counts.scanFindings },
   ]
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-3" aria-labelledby="dashboard-title">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6" aria-labelledby="dashboard-title">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-wide text-text-tertiary">Overview</p>
-          <h1 id="dashboard-title" className="mt-1 text-xl font-semibold">Dashboard</h1>
+          <h1 id="dashboard-title" className="text-xl font-semibold">
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">Review telemetry and pick up an investigation.</p>
         </div>
-        <span className="hidden text-xs text-text-tertiary sm:inline">Counts use your authenticated workspace data.</span>
       </div>
 
       {dashboard.isError && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-severity-critical bg-bg-secondary p-3 text-sm" role="alert">
-          <span>Dashboard data could not be loaded. Check your connection and try again.</span>
-          <Button onClick={() => void dashboard.refetch()} size="sm" variant="outline">Retry</Button>
+        <div
+          className="mb-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-severity-critical bg-bg-secondary p-3 text-sm"
+          role="alert"
+        >
+          <span>
+            {data
+              ? 'Refresh failed. Showing the last loaded data. Check your connection and retry.'
+              : 'Dashboard data could not be loaded. Check your connection and try again.'}
+          </span>
+          <Button onClick={() => void dashboard.refetch()} size="sm" variant="outline">
+            Retry
+          </Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 divide-x divide-y divide-border-panel border-y border-border-panel bg-bg-surface sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0">
         {cards.map((card) => (
-          <StatCard key={card.label} icon={card.icon} label={card.label} loading={dashboard.isPending} error={dashboard.isError && !data} value={card.value ?? 0} />
+          <StatCard
+            key={card.label}
+            description={card.description}
+            label={card.label}
+            loading={dashboard.isPending}
+            error={dashboard.isError && !data}
+            value={card.value ?? 0}
+          />
         ))}
       </div>
 
-      <Link to="/detections" className="mt-3 flex flex-wrap items-center gap-4 rounded-md border border-accent-primary/30 bg-bg-secondary p-4 transition-colors hover:border-accent-primary">
-        <div className="rounded-md border border-accent-primary/20 bg-accent-primary/10 p-3"><FlaskConical className="size-5 text-accent-primary" /></div>
-        <div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase tracking-widest text-accent-primary">From observation to detection</p><h2 className="mt-1 text-sm font-semibold">Your evidence. Your hypothesis. Your rule.</h2><p className="mt-1 text-xs text-text-secondary">Trace event relationships, replay the timeline and test explainable Sigma drafts.</p></div>
-        <span className="flex items-center gap-2 text-xs text-accent-primary">Open Detection Lab <ArrowRight className="size-4" /></span>
+      <Link
+        to="/detections"
+        className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-panel px-1 py-2 text-sm transition-colors hover:bg-bg-surface"
+      >
+        <FlaskConical aria-hidden="true" className="size-4 shrink-0 text-text-secondary" />
+        <span className="font-medium">Detection Lab</span>
+        <span className="min-w-0 text-text-secondary">Replay events and test a detection rule.</span>
+        <span className="ml-auto flex min-h-6 items-center gap-2 text-accent-primary">
+          Open lab <ArrowRight aria-hidden="true" className="size-4" />
+        </span>
       </Link>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[3fr_2fr]">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[3fr_2fr]">
         {dashboard.isPending ? (
           <>
-            <section className="border border-border-default bg-bg-secondary p-3" aria-label="Loading recent events">
+            <section
+              className="min-h-56 border-t border-border-panel py-3"
+              aria-label="Loading recent events"
+            >
               <Skeleton className="mb-3 h-5 w-40" />
-              <div className="space-y-2">{Array.from({ length: 5 }, (_, index) => <Skeleton className="h-8 w-full" key={index} />)}</div>
+              <div className="space-y-2">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Skeleton className="h-8 w-full" key={index} />
+                ))}
+              </div>
             </section>
-            <section className="border border-border-default bg-bg-secondary p-3" aria-label="Loading recent incidents">
+            <section
+              className="min-h-56 border-t border-border-panel py-3"
+              aria-label="Loading recent incidents"
+            >
               <Skeleton className="mb-3 h-5 w-40" />
-              <div className="space-y-2">{Array.from({ length: 3 }, (_, index) => <Skeleton className="h-8 w-full" key={index} />)}</div>
+              <div className="space-y-2">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <Skeleton className="h-8 w-full" key={index} />
+                ))}
+              </div>
             </section>
           </>
         ) : dashboard.isError && !data ? (
@@ -128,8 +188,12 @@ export function DashboardPage() {
       </div>
 
       {!dashboard.isPending && data && data.counts.events24h === 0 && data.counts.activeIncidents === 0 && (
-        <p className="mt-3 border border-border-panel bg-bg-secondary p-3 text-xs text-text-tertiary">
-          This workspace has no recent telemetry yet. <Link className="text-accent-primary hover:underline" to="/events">Open the event feed</Link> to import or load clearly labeled sample events.
+        <p className="mt-5 text-sm text-text-secondary">
+          No events in the last 24 hours and no active incidents.{' '}
+          <Link className="text-accent-primary hover:underline" to="/events">
+            Open the event feed
+          </Link>{' '}
+          to import telemetry or review earlier events.
         </p>
       )}
     </div>
