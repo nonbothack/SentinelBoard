@@ -130,6 +130,50 @@ test('signs in and restores the authenticated session after reload', async ({ pa
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 })
 
+test('protects every workspace route and returns to the requested page after sign-in', async ({ page }) => {
+  await mockSupabase(page)
+  for (const path of ['/dashboard', '/ioc', '/attack', '/scans', '/incidents', '/settings', '/detections', '/events']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toHaveCount(0)
+  }
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password').fill('not-a-real-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL(/\/events$/)
+  await expect(page.getByRole('heading', { name: 'Security events' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign Out', exact: true }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goto('/events')
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('navigates lazy workspace routes and redirects authenticated public and unknown paths', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await mockSupabase(page, { seedSession: true })
+  await page.goto('/dashboard')
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' })
+  for (const [name, path] of [
+    ['IOC Enrichment', '/ioc'], ['Event Feed', '/events'], ['Detection Lab', '/detections'],
+    ['ATT&CK Map', '/attack'], ['Scan Results', '/scans'], ['Incidents', '/incidents'],
+    ['Settings', '/settings'], ['Dashboard', '/dashboard'],
+  ]) {
+    const link = navigation.getByRole('link', { name, exact: true })
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('status', { name: 'Loading page' })).toHaveCount(0)
+  }
+  for (const path of ['/login', '/signup', '/', '/unknown/nested/path']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})
+
 test('refreshes an expired session before showing the protected event feed', async ({ page }) => {
   await page.addInitScript((value) => localStorage.setItem('sb-sentinelboard-test-auth-token', JSON.stringify(value)), session(Math.floor(Date.now() / 1000) - 10))
   let refreshed = false
@@ -240,6 +284,12 @@ test('dashboard opens the selected evidence and keeps the workspace stable durin
   expect(after?.width).toBe(before?.width)
   await page.getByRole('link', { name: /SSH login failure/ }).click()
   await expect(page).toHaveURL(new RegExp(`event=${event.id}`))
+  await expect(page.getByRole('heading', { name: event.title, exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: event.title, exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await page.goForward()
   await expect(page.getByRole('heading', { name: event.title, exact: true })).toBeVisible()
   await page.goBack()
   await page.getByRole('link', { name: /Suspicious authentication activity/ }).click()

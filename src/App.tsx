@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { Layout } from '@/components/Layout'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
@@ -33,9 +33,20 @@ function LazyPage({ children }: { children: ReactNode }) {
 
 function AuthOnlyRoute() {
   const { user, loading } = useAuth()
+  const location = useLocation()
+  const from = (location.state as { from?: { pathname?: unknown } } | null)?.from?.pathname
+  const destination =
+    typeof from === 'string' &&
+    from.startsWith('/') &&
+    !from.startsWith('//') &&
+    !/[\\\s]/.test(from) &&
+    from !== '/login' &&
+    from !== '/signup'
+      ? from
+      : '/dashboard'
 
   if (loading) return <RouteLoading />
-  if (user) return <Navigate to="/dashboard" replace />
+  if (user) return <Navigate to={destination} replace />
   return <Outlet />
 }
 

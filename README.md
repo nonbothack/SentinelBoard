@@ -190,13 +190,13 @@ JSON can be one event, an array, or an object with an `events` array. Accepted f
 
 ## Security
 
-SentinelBoard's CI pipeline runs `npm audit --omit=dev --audit-level=high` on every push. As of **2026-12-02**, this check **fails**: the production dependency tree reports one critical, one high, and five moderate findings. Build, lint, unit tests, and browser tests pass independently; this is not a clean dependency-audit result.
+SentinelBoard's CI pipeline runs `npm audit --omit=dev --audit-level=high` on every push. After the **2026-12-02** dependency update, both the production audit and the full `npm audit` report **zero known vulnerabilities** for the committed npm lockfile. This is a point-in-time dependency check, not a guarantee that the application has no security defects.
 
-- **`react-router` v6.30.6**: A newly published [route-matching ReDoS advisory](https://github.com/advisories/GHSA-x8j4-g9rr-8j87) affects declarative routing, including browser applications. Earlier SSR-only applicability notes do not cover this finding. The advisory identifies v7.18.3 as patched; moving from v6 requires a separately reviewed major-version upgrade. Other moderate router advisories remain in the audit tree.
-- **`cross-spawn` v7.0.6**: A [Windows batch-command injection advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) is fixed in v7.1.0. This package is transitive CLI tooling, not imported into the browser application; its critical finding still fails the installation-tree audit.
-- **`shadcn`, `ts-morph`, and `minimatch`**: Moderate CLI dependency findings remain. `shadcn` is declared under `dependencies`, so its transitive packages are included in the production install/audit tree even though the CLI is not bundled into the Vite app.
+- **React Router 7.18.7** replaces 6.30.6 and includes the [route-matching ReDoS fix](https://github.com/advisories/GHSA-x8j4-g9rr-8j87) and earlier redirect/hydration fixes. The existing `react-router-dom` compatibility exports preserve the declarative `BrowserRouter` setup. Protected routes, sign-in/sign-out, lazy navigation, selected-record deep links, reload, and browser Back/Forward have browser regression coverage.
+- **`cross-spawn` 7.1.2** includes the [Windows batch-command injection fix](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). It is a transitive CLI dependency and is not imported into the browser application.
+- **`shadcn` 4.23.1** updates its tooling dependencies to `ts-morph` 28.0.0, `@ts-morph/common` 0.29.1, and `minimatch` 11.0.10, clearing the remaining moderate findings. The package remains in the audited production install tree because the application's CSS imports its stylesheet.
 
-No audit findings are suppressed, and the CI threshold has not been weakened. The UI treatment did not change dependencies. Do not run `npm audit fix --force`; review the router migration and tooling updates as a dedicated dependency change.
+No findings are suppressed, no packages were moved out of the audit to hide findings, and the CI threshold is unchanged. The npm and Deno lockfiles are synchronized; CI also type-checks the Supabase functions with Deno's frozen lockfile. Dependency changes were reviewed explicitly without `npm audit fix --force`.
 
 ## Known limitations & roadmap
 

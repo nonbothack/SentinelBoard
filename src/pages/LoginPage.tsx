@@ -1,23 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
 
-interface LoginLocationState {
-  from?: { pathname?: string }
-}
-
 export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const navigate = useNavigate()
-  const location = useLocation()
-  const destination = (location.state as LoginLocationState | null)?.from?.pathname ?? '/dashboard'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,7 +28,7 @@ export function LoginPage() {
         )
         return
       }
-      navigate(destination.startsWith('/') ? destination : '/dashboard', { replace: true })
+      // AuthOnlyRoute owns the redirect when the session changes.
     } catch {
       setError('Could not sign in. Check your connection and try again.')
     } finally {
