@@ -102,7 +102,11 @@ async function mockWorkspace(page: Page, options: { rows?: typeof events; fail?:
     if (url.origin !== 'https://sentinelboard-test.supabase.co') return route.abort()
     requests.push({ path: url.pathname, method: route.request().method() })
     if (url.pathname.startsWith('/auth/v1/'))
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(user) })
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(user),
+      })
     if (url.pathname === '/rest/v1/events') {
       expect(url.searchParams.get('user_id')).toBe(`eq.${user.id}`)
       expect(url.searchParams.get('limit')).toBe('500')
@@ -112,15 +116,24 @@ async function mockWorkspace(page: Page, options: { rows?: typeof events; fail?:
         body: JSON.stringify(options.fail ? { message: 'Test outage' } : (options.rows ?? events)),
       })
     }
-    return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '[]',
+    })
   })
   await page.goto('/detections')
-  await expect(page.getByRole('heading', { name: 'Detection Lab.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Detection Lab' })).toBeVisible()
   return requests
 }
 
 function stat(page: Page, name: string) {
-  return page.getByText(name, { exact: true }).locator('..')
+  return page
+    .locator('dt')
+    .filter({ hasText: new RegExp(`^${name}$`) })
+    .locator('..')
+    .locator('dd')
+    .first()
 }
 
 function evidence(page: Page) {
@@ -139,18 +152,26 @@ test('analyzes real telemetry fields, filters graph entities, and preserves sour
   page,
 }) => {
   const requests = await mockWorkspace(page)
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('05')
-  await expect(stat(page, 'RULE MATCHES')).toContainText('04')
-  await expect(stat(page, 'ELIGIBLE TELEMETRY')).toContainText('04')
+  await expect(stat(page, 'Events replayed')).toHaveText('5')
+  await expect(stat(page, 'Rule matches')).toHaveText('4')
+  await expect(stat(page, 'Eligible telemetry')).toHaveText('4')
   await page.getByRole('button', { name: 'host test-host-b, 1 events', exact: true }).click()
-  await expect(evidence(page).getByRole('button', { name: /Synthetic scheduled task/ })).toBeVisible()
-  await expect(evidence(page).getByRole('button', { name: /Synthetic Word child process/ })).toHaveCount(0)
+  await expect(
+    evidence(page).getByRole('button', { name: /Synthetic scheduled task/ }),
+  ).toBeVisible()
+  await expect(
+    evidence(page).getByRole('button', {
+      name: /Synthetic Word child process/,
+    }),
+  ).toHaveCount(0)
   await page.getByRole('slider', { name: 'Replay position' }).fill('2')
   await expect(evidence(page).getByRole('button', { name: /Synthetic/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Export investigation' })).toBeDisabled()
   await expect(evidence(page)).toContainText('test-host-b')
   await page.getByRole('button', { name: 'Show full timeline' }).click()
-  await expect(evidence(page).getByRole('button', { name: /Synthetic scheduled task/ })).toBeVisible()
+  await expect(
+    evidence(page).getByRole('button', { name: /Synthetic scheduled task/ }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Clear entity filter' }).click()
   await page.getByRole('button', { name: 'Matches only', exact: true }).click()
   await expect(evidence(page).getByRole('button', { name: /Synthetic/ })).toHaveCount(3)
@@ -169,11 +190,13 @@ test('analyzes real telemetry fields, filters graph entities, and preserves sour
 
 test('replay and search export only the evidence currently visible', async ({ page }) => {
   await mockWorkspace(page)
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('05')
+  await expect(stat(page, 'Events replayed')).toHaveText('5')
   await page.getByRole('slider', { name: 'Replay position' }).fill('2')
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('02')
-  await expect(stat(page, 'RULE MATCHES')).toContainText('03')
-  await expect(evidence(page).getByRole('button', { name: /Synthetic scheduled task/ })).toHaveCount(0)
+  await expect(stat(page, 'Events replayed')).toHaveText('2')
+  await expect(stat(page, 'Rule matches')).toHaveText('3')
+  await expect(
+    evidence(page).getByRole('button', { name: /Synthetic scheduled task/ }),
+  ).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Search evidence' }).fill('identity')
   await expect(evidence(page).getByRole('button', { name: /Synthetic/ })).toHaveCount(1)
   const downloadPromise = page.waitForEvent('download')
@@ -192,24 +215,33 @@ test('replay and search export only the evidence currently visible', async ({ pa
   await expect(evidence(page).getByRole('button', { name: /Synthetic/ })).toHaveCount(5)
   await page.getByRole('button', { name: 'Play replay' }).click()
   await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible()
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('00')
-  await expect(page.getByRole('button', { name: 'Play replay' })).toBeVisible({ timeout: 8000 })
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('05')
+  await expect(stat(page, 'Events replayed')).toHaveText('0')
+  await expect(page.getByRole('button', { name: 'Play replay' })).toBeVisible({
+    timeout: 8000,
+  })
+  await expect(stat(page, 'Events replayed')).toHaveText('5')
 })
 
-test('rule tuning changes matches and exports a derived, safely quoted Sigma draft', async ({ page }) => {
+test('rule tuning changes matches and exports a derived, safely quoted Sigma draft', async ({
+  page,
+}) => {
   await mockWorkspace(page)
   await page.getByRole('tab', { name: 'Evidence', exact: true }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Rule studio' })).toBeFocused()
-  await expect(page.getByRole('tab', { name: 'Rule studio' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Rule studio' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
   await page.getByLabel('Detection hypothesis').selectOption('1')
   const studio = page.getByRole('tabpanel')
-  await expect(studio).toContainText('1 matches')
+  await expect(studio).toContainText('1 event matches this rule')
   await page.getByLabel('Condition 2 value').fill(" -EncodedCommand missing' *?")
-  await expect(page.getByLabel('Custom rule title')).toHaveValue('Custom Windows process detection 2')
-  await expect(studio).toContainText('0 matches')
-  await expect(stat(page, 'RULE MATCHES')).toContainText('03')
+  await expect(page.getByLabel('Custom rule title')).toHaveValue(
+    'Custom Windows process detection 2',
+  )
+  await expect(studio).toContainText('0 events match this rule')
+  await expect(stat(page, 'Rule matches')).toHaveText('3')
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export Sigma draft' }).click()
   const download = await downloadPromise
@@ -226,13 +258,15 @@ test('rule tuning changes matches and exports a derived, safely quoted Sigma dra
   await page.getByLabel('Condition 2 value').fill('')
   await expect(page.getByRole('button', { name: 'Export Sigma draft' })).toBeDisabled()
   await page.getByRole('button', { name: 'Reset rule' }).click()
-  await expect(studio).toContainText('1 matches')
-  await expect(stat(page, 'RULE MATCHES')).toContainText('04')
+  await expect(studio).toContainText('1 event matches this rule')
+  await expect(stat(page, 'Rule matches')).toHaveText('4')
 })
 
-test('loads local JSONL without uploads and keeps evidence after a malformed file', async ({ page }) => {
+test('loads local JSONL without uploads and keeps evidence after a malformed file', async ({
+  page,
+}) => {
   const requests = await mockWorkspace(page, { rows: [] })
-  await expect(page.getByText('Start with a question. Bring the evidence.')).toBeVisible()
+  await expect(page.getByText('No events in this snapshot')).toBeVisible()
   await page.getByLabel('Load local event file').setInputFiles({
     name: 'private-test.jsonl',
     mimeType: 'application/x-ndjson',
@@ -243,15 +277,17 @@ test('loads local JSONL without uploads and keeps evidence after a malformed fil
         .join('\n'),
     ),
   })
-  await expect(page.getByText('LOCAL ANALYSIS', { exact: true })).toBeVisible()
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('02')
-  await expect(stat(page, 'RULE MATCHES')).toContainText('03')
+  await expect(page.getByText('Local analysis', { exact: true })).toBeVisible()
+  await expect(stat(page, 'Events replayed')).toHaveText('2')
+  await expect(stat(page, 'Rule matches')).toHaveText('3')
   await expect(page.getByRole('link', { name: 'Open in event feed' })).toHaveCount(0)
-  await page
-    .getByLabel('Load local event file')
-    .setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"title":') })
+  await page.getByLabel('Load local event file').setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"title":'),
+  })
   await expect(page.getByRole('alert')).toContainText('Invalid JSON')
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('02')
+  await expect(stat(page, 'Events replayed')).toHaveText('2')
   await expect(page.getByText('private-test.jsonl', { exact: true })).toBeVisible()
   expect(requests.filter((request) => request.method !== 'GET')).toEqual([])
   expect(
@@ -260,8 +296,8 @@ test('loads local JSONL without uploads and keeps evidence after a malformed fil
     ),
   ).toBe(false)
   await page.getByRole('button', { name: 'Return to workspace' }).click()
-  await expect(page.getByText('WORKSPACE SNAPSHOT', { exact: true })).toBeVisible()
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('00')
+  await expect(page.getByText('Workspace snapshot', { exact: true })).toBeVisible()
+  await expect(stat(page, 'Events replayed')).toHaveText('0')
 })
 
 test('shows actionable empty and failure states and accepts local analysis during an outage', async ({
@@ -271,14 +307,81 @@ test('shows actionable empty and failure states and accepts local analysis durin
   await expect(page.getByRole('alert')).toContainText('Workspace events could not be loaded')
   await expect(page.getByRole('button', { name: 'Export investigation' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
-  await page
-    .getByLabel('Load local event file')
-    .setInputFiles({
-      name: 'offline.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(events.slice(0, 1))),
-    })
-  await expect(stat(page, 'EVENTS REPLAYED')).toContainText('01')
+  await page.getByLabel('Load local event file').setInputFiles({
+    name: 'offline.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(events.slice(0, 1))),
+  })
+  await expect(stat(page, 'Events replayed')).toHaveText('1')
   await expect(page.getByRole('button', { name: 'Export investigation' })).toBeEnabled()
-  await expect(page.getByText('Workspace events could not be loaded', { exact: false })).toHaveCount(0)
+  await expect(
+    page.getByText('Workspace events could not be loaded', { exact: false }),
+  ).toHaveCount(0)
+})
+
+test('keeps entity filters and evidence usable with long values on narrow screens', async ({
+  page,
+}) => {
+  const hostname = `${'long-investigation-host-'.repeat(6)}example.test`
+  await page.setViewportSize({ width: 375, height: 812 })
+  await mockWorkspace(page, {
+    rows: [
+      event(
+        1,
+        'Synthetic long hostname observation',
+        'C:\\Windows\\whoami.exe',
+        'whoami.exe /all',
+        { hostname },
+      ),
+    ],
+  })
+  // Move off the rail's hover expansion before targeting the nearby jump link.
+  await page.getByRole('button', { name: 'Export investigation' }).hover()
+  await page.getByRole('link', { name: 'View events ↓' }).click()
+  await expect(evidence(page)).toBeFocused()
+  const node = page.getByRole('button', { name: `host ${hostname}, 1 events`, exact: true })
+  await node.focus()
+  await page.keyboard.press('Enter')
+  await expect(node).toHaveAttribute('aria-pressed', 'true')
+  await expect(evidence(page)).toContainText(hostname)
+  await expect(page.getByRole('button', { name: 'Clear entity filter' })).toBeVisible()
+  await evidence(page)
+    .getByRole('button', { name: /Synthetic long hostname observation/ })
+    .click()
+  await expect(page.getByRole('tabpanel')).toBeFocused()
+  await expect(page.getByRole('tabpanel')).toContainText(hostname)
+  await page.getByRole('button', { name: 'Rule studio ↓' }).click()
+  await expect(page.getByRole('tabpanel')).toBeFocused()
+  await page.getByLabel('Condition 1 value').fill('whoami.exe')
+  await expect(page.getByLabel('Custom rule title')).toBeVisible()
+  for (const width of [375, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    const overflow = await page
+      .locator('[aria-labelledby="detection-lab-title"]')
+      .evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(overflow, `Detection Lab overflow at ${width}px`).toBeLessThanOrEqual(1)
+    for (const label of ['Condition 1 field', 'Condition 1 operator', 'Condition 1 value']) {
+      const bounds = await page.getByLabel(label).boundingBox()
+      expect(bounds).not.toBeNull()
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
+      expect(bounds!.width).toBeGreaterThanOrEqual(24)
+    }
+  }
+})
+
+test('rule controls reflow with 200 percent text scaling', async ({ page }) => {
+  await mockWorkspace(page)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole('tab', { name: 'Rule studio' }).click()
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+  await expect(page.getByLabel('Condition 1 field')).toBeVisible()
+  const field = await page.getByLabel('Condition 1 field').boundingBox()
+  expect(field!.width).toBeGreaterThan(200)
+  expect(
+    await page
+      .locator('[aria-labelledby="detection-lab-title"]')
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1)
+  await page.getByRole('button', { name: 'Reset rule' }).click()
+  await expect(page.getByRole('button', { name: 'Export Sigma draft' })).toBeEnabled()
 })

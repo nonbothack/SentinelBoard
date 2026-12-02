@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "filesScanned": 2,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "focus-removed",
+      "family": "accessibility",
+      "severity": "noticeable",
+      "file": "src/components/events/EvidenceGraph.tsx",
+      "line": 122,
+      "snippet": "className=\"cursor-pointer outline-none [&:focus-visible_circle]:stroke-[var(--text-primary)]\"",
+      "message": "Focus outline removed with nothing in its place.",
+      "fix": "Keep a visible :focus-visible style in the palette: a 2px outline or ring with an offset."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/components/events/EvidenceGraph.tsx",
+      "line": 47,
+      "snippet": "<span className=\"size-2 rounded-full bg-status-pending\" />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 248,
+      "snippet": "<div className=\"mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-accent-primary\">",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 288,
+      "snippet": "className={`size-1.5 rounded-full ${localFile ? 'bg-status-pending' : 'bg-accent-primary'}`}",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "decorative-pulse",
+      "family": "motion",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 411,
+      "snippet": "className=\"animate-pulse rounded border border-border-panel bg-bg-secondary p-4 text-sm text-text-secondary\"",
+      "message": "Pulsing or pinging element that is not a loading skeleton.",
+      "fix": "Animate only what is live or loading. Remove looping motion from badges, dots, and buttons."
+    },
+    {
+      "rule": "reduced-motion",
+      "family": "motion",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 411,
+      "snippet": "className=\"animate-pulse rounded border border-border-panel bg-bg-secondary p-4 text-sm text-text-secondary\"",
+      "message": "Animation with no prefers-reduced-motion fallback (first use in this file).",
+      "fix": "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check useReducedMotion() / AccessibilityInfo in JS."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 524,
+      "snippet": "<div className=\"flex justify-between border-b border-border-subtle px-4 py-2 font-mono text-[10px] uppercase tracking-wi",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 741,
+      "snippet": "className=\"font-mono text-[10px] uppercase tracking-wider text-text-secondary\"",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "src/pages/DetectionLabPage.tsx",
+      "line": 812,
+      "snippet": "<div className=\"flex justify-between text-[10px] uppercase tracking-wide text-text-secondary\">",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    }
+  ]
+}

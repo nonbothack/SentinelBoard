@@ -4,21 +4,14 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Braces,
-  Check,
   ChevronRight,
   Download,
-  FileJson,
-  FlaskConical,
-  Focus,
   Pause,
   Play,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Upload,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -40,7 +33,7 @@ import type { DetectionCondition, DetectionField, DetectionRule } from '@/lib/de
 import type { Event as SecurityEvent } from '@/types/database'
 
 const controlClass =
-  'h-8 min-w-0 rounded border border-border-default bg-bg-input px-2 text-xs text-text-primary focus-visible:outline-2 focus-visible:outline-accent-primary'
+  'h-10 min-w-0 rounded border border-border-default bg-bg-input px-2 text-base text-text-primary focus-visible:outline-2 focus-visible:outline-accent-primary sm:h-9 sm:text-sm'
 const fields: DetectionField[] = [
   'Image',
   'CommandLine',
@@ -242,97 +235,101 @@ export function DetectionLabPage() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto" aria-labelledby="detection-lab-title">
-      <header className="border-b border-border-panel bg-bg-surface px-4 py-4 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-accent-primary">
-              <FlaskConical className="size-3.5" />
-              SentinelBoard / detection engineering
+      <header className="border-b border-border-panel px-4 py-4 sm:px-6">
+        <div className="mx-auto max-w-[1600px]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 id="detection-lab-title" className="text-lg font-semibold">
+                Detection Lab
+              </h1>
+              <p className="mt-1 text-sm text-text-secondary">
+                Inspect events and test detection rules.
+              </p>
             </div>
-            <h1 id="detection-lab-title" className="text-2xl font-semibold tracking-tight">
-              Detection Lab<span className="text-accent-primary">.</span>
-            </h1>
-            <p className="mt-1 text-xs text-text-secondary">
-              Follow the evidence. Test the hypothesis. Write the detection.
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,.jsonl,.ndjson,application/json"
+                aria-label="Load local event file"
+                className="sr-only"
+                onChange={(event) => void loadFile(event.target.files?.[0])}
+              />
+              <Button
+                size="sm"
+                className="h-11 px-3 sm:h-9"
+                variant="outline"
+                disabled={readingFile}
+                onClick={() => fileInput.current?.click()}
+              >
+                {readingFile ? 'Reading…' : 'Load local file'}
+              </Button>
+              <Button
+                className="h-11 px-3 sm:h-9"
+                size="sm"
+                disabled={visibleEvents.length === 0 || isError}
+                onClick={exportReport}
+              >
+                Export investigation
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".json,.jsonl,.ndjson,application/json"
-              aria-label="Load local event file"
-              className="sr-only"
-              onChange={(event) => void loadFile(event.target.files?.[0])}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={readingFile}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Upload />
-              {readingFile ? 'Reading…' : 'Load local file'}
-            </Button>
-            <Button size="sm" disabled={visibleEvents.length === 0 || isError} onClick={exportReport}>
-              <Download />
-              Export investigation
-            </Button>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+            <span className="font-medium text-text-primary">
+              {localFile ? 'Local analysis' : 'Workspace snapshot'}
+            </span>
+            <span className="min-w-0 break-all">
+              {localFile?.name ?? 'Latest 500 events · read only'}
+            </span>
+            {localFile ? (
+              <button
+                className="inline-flex min-h-8 items-center text-accent-primary hover:underline"
+                onClick={() => {
+                  setLocalFile(null)
+                  resetView()
+                }}
+                type="button"
+              >
+                Return to workspace
+              </button>
+            ) : (
+              <button
+                className="inline-flex min-h-8 items-center gap-1.5 text-accent-primary hover:underline disabled:opacity-50"
+                disabled={workspace.isFetching}
+                onClick={() => {
+                  resetView()
+                  void workspace.refetch()
+                }}
+                type="button"
+              >
+                <RefreshCw className="size-3" />
+                Refresh snapshot
+              </button>
+            )}
+            {localFile && (
+              <span className="text-text-secondary">Not uploaded · resets on reload</span>
+            )}
           </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
-          <span
-            className={`inline-flex items-center gap-2 rounded border px-2 py-1 ${localFile ? 'border-status-pending/40 text-status-pending' : 'border-border-default text-text-secondary'}`}
-          >
-            <span
-              className={`size-1.5 rounded-full ${localFile ? 'bg-status-pending' : 'bg-accent-primary'}`}
-            />
-            {localFile ? 'LOCAL ANALYSIS' : 'WORKSPACE SNAPSHOT'}
-          </span>
-          <span className="max-w-md truncate font-mono text-text-secondary">
-            {localFile?.name ?? 'Latest 500 events · read only'}
-          </span>
-          {localFile ? (
-            <button
-              className="text-accent-primary hover:underline"
-              onClick={() => {
-                setLocalFile(null)
-                resetView()
-              }}
-              type="button"
-            >
-              Return to workspace
-            </button>
-          ) : (
-            <button
-              className="inline-flex items-center gap-1 text-accent-primary hover:underline disabled:opacity-50"
-              disabled={workspace.isFetching}
-              onClick={() => {
-                resetView()
-                void workspace.refetch()
-              }}
-              type="button"
-            >
-              <RefreshCw className="size-3" />
-              Refresh snapshot
-            </button>
-          )}
-          <span className="ml-auto hidden items-center gap-1.5 text-text-tertiary md:inline-flex">
-            <ShieldCheck className="size-3.5" />
-            Analysis runs in your browser
-          </span>
         </div>
       </header>
 
-      <div className="space-y-4 p-3 sm:p-6">
+      <div className="mx-auto max-w-[1648px] space-y-4 px-3 py-4 sm:px-6">
         {fileError && (
-          <div role="alert" className="border-l-2 border-severity-critical bg-bg-secondary p-3 text-sm">
+          <div
+            role="alert"
+            className="border-l-2 border-severity-critical bg-bg-secondary p-3 text-sm"
+          >
             {fileError}
           </div>
         )}
         {isError && (
-          <div role="alert" className="border-l-2 border-severity-critical bg-bg-secondary p-3 text-sm">
-            Workspace events could not be loaded.{' '}
+          <div
+            role="alert"
+            className="border-l-2 border-severity-critical bg-bg-secondary p-3 text-sm"
+          >
+            {workspace.data
+              ? 'Refresh failed. Showing the previous snapshot.'
+              : 'Workspace events could not be loaded.'}{' '}
             <button
               className="text-accent-primary underline"
               onClick={() => void workspace.refetch()}
@@ -343,104 +340,104 @@ export function DetectionLabPage() {
             or load a local file.
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-border-panel pb-4 md:grid-cols-4 md:gap-x-6">
           {[
             {
-              label: 'EVENTS REPLAYED',
+              label: 'Events replayed',
               value: events.length,
-              detail: `${visibleEvents.length} in filtered view · ${sorted.length} total`,
-              color: 'text-text-primary',
+              detail: `${visibleEvents.length} in view · ${sorted.length} loaded`,
             },
             {
-              label: 'RULE MATCHES',
+              label: 'Rule matches',
               value: matches.length,
-              detail: `${matchIds.size} replayed events need review`,
-              color: 'text-severity-high',
+              detail: `Across ${matchIds.size} replayed events`,
             },
             {
-              label: 'OBSERVED ENTITIES',
+              label: 'Observed entities',
               value: graph.nodes.length,
               detail: 'Hosts and IP addresses',
-              color: 'text-accent-primary',
             },
             {
-              label: 'ELIGIBLE TELEMETRY',
+              label: 'Eligible telemetry',
               value: eligibleCount,
               detail: 'Windows process creation',
-              color: 'text-status-pending',
             },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-md border border-border-panel bg-bg-secondary px-4 py-3">
-              <div className="font-mono text-[10px] tracking-wider text-text-secondary">{stat.label}</div>
-              <div className={`my-1 font-mono text-3xl tracking-tight ${stat.color}`}>
-                {isLoading || (isError && !workspace.data) ? '—' : stat.value.toString().padStart(2, '0')}
-              </div>
-              <div className="text-[11px] text-text-tertiary">{stat.detail}</div>
+            <div key={stat.label} className="min-w-0">
+              <dt className="text-xs text-text-secondary">{stat.label}</dt>
+              <dd className="mt-1 font-mono text-xl font-medium tabular-nums text-text-primary">
+                {isLoading || (isError && !workspace.data) ? '—' : stat.value}
+              </dd>
+              <dd className="mt-1 text-xs leading-4 text-text-secondary">{stat.detail}</dd>
             </div>
           ))}
-        </div>
+        </dl>
 
+        <nav
+          aria-label="Jump to analysis"
+          className="flex flex-wrap gap-4 border-b border-border-panel pb-2 lg:hidden"
+        >
+          <a
+            href="#event-evidence"
+            className="inline-flex min-h-11 items-center text-sm text-accent-primary hover:underline"
+          >
+            View events ↓
+          </a>
+          <button
+            type="button"
+            className="min-h-11 text-sm text-accent-primary hover:underline"
+            onClick={() => {
+              setPanel('rule')
+              window.requestAnimationFrame(() => document.getElementById('rule-panel')?.focus())
+            }}
+          >
+            Rule studio ↓
+          </button>
+        </nav>
         {!isLoading && !isError && sorted.length === 0 && (
-          <div className="rounded-md border border-accent-primary/30 bg-bg-secondary p-4">
-            <h2 className="text-sm font-medium">Start with a question. Bring the evidence.</h2>
-            <p className="mt-2 max-w-3xl text-xs leading-5 text-text-secondary">
-              Load your own event JSON to analyze it privately, or{' '}
+          <div className="border-l-2 border-border-default py-1 pl-4">
+            <h2 className="text-sm font-medium">No events in this snapshot</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-text-secondary">
+              Load a JSON or JSONL file to inspect it in this tab, or{' '}
               <Link to="/events" className="text-accent-primary underline">
                 import events into your workspace
               </Link>
-              . The map uses hosts and IPs; the six starter rules inspect Windows process creation telemetry.
+              . The six starter rules evaluate Windows process creation fields.
             </p>
-            <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-text-secondary">
-              <span>
-                <span className="font-mono text-accent-primary">01</span> Load telemetry
-              </span>
-              <ChevronRight className="size-3" />
-              <span>
-                <span className="font-mono text-accent-primary">02</span> Trace relationships
-              </span>
-              <ChevronRight className="size-3" />
-              <span>
-                <span className="font-mono text-accent-primary">03</span> Tune & export
-              </span>
-            </div>
           </div>
         )}
         {isLoading && (
-          <div
-            role="status"
-            className="animate-pulse rounded border border-border-panel bg-bg-secondary p-4 text-sm text-text-secondary"
-          >
+          <div role="status" className="py-3 text-sm text-text-secondary">
             Loading your evidence snapshot…
           </div>
         )}
 
-        <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
           <div className="min-w-0 space-y-4">
-            <EvidenceGraph
-              nodes={graph.nodes}
-              edges={graph.edges}
-              selectedId={selectedNode}
-              highlightedEventId={selectedEvent?.id}
-              onSelect={(id) => {
-                setSelectedNode(id)
-                setSelectedId(null)
-              }}
-            />
-            <section
-              className="rounded-md border border-border-panel bg-bg-secondary p-3"
-              aria-label="Timeline replay"
-            >
+            {!isLoading && (!isError || workspace.data) && (
+              <EvidenceGraph
+                nodes={graph.nodes}
+                edges={graph.edges}
+                selectedId={selectedNode}
+                highlightedEventId={selectedEvent?.id}
+                onSelect={(id) => {
+                  setSelectedNode(id)
+                  setSelectedId(null)
+                }}
+              />
+            )}
+            <section className="border-y border-border-panel py-3" aria-label="Timeline replay">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-mono text-[10px] tracking-widest text-text-secondary">TIMELINE REPLAY</h2>
-                <span className="font-mono text-[10px] text-text-secondary">
-                  {cursor} / {sorted.length} EVENTS
+                <h2 className="text-sm font-medium">Timeline replay</h2>
+                <span className="font-mono text-xs text-text-secondary">
+                  {cursor} / {sorted.length} events
                   {events.at(-1) ? ` · ${time(events.at(-1)!.event_time)} UTC` : ''}
                 </span>
               </div>
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={playing ? 'Pause replay' : 'Play replay'}
                   disabled={!sorted.length}
                   onClick={() => {
@@ -453,7 +450,7 @@ export function DetectionLabPage() {
                 <input
                   aria-label="Replay position"
                   type="range"
-                  className="min-w-0 flex-1 accent-[var(--accent-primary)]"
+                  className="h-11 min-w-0 flex-1 accent-[var(--accent-primary)]"
                   min="0"
                   max={Math.max(sorted.length, 1)}
                   value={cursor}
@@ -464,7 +461,7 @@ export function DetectionLabPage() {
                   }}
                 />
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   aria-label="Show full timeline"
                   disabled={!sorted.length}
@@ -476,21 +473,25 @@ export function DetectionLabPage() {
                   <RotateCcw />
                 </Button>
               </div>
-              <p className="mt-2 text-[10px] text-text-tertiary">
-                Chronological order; one event per step. Replay speed does not represent elapsed incident
-                time.
+              <p className="mt-2 text-xs leading-5 text-text-secondary">
+                One event per step, in timestamp order. Replay speed is not incident timing.
               </p>
             </section>
 
             <section
-              className="overflow-hidden rounded-md border border-border-panel bg-bg-surface"
+              id="event-evidence"
+              tabIndex={-1}
+              className="min-w-0"
               aria-label="Event evidence"
             >
-              <div className="flex flex-wrap items-center gap-2 border-b border-border-panel p-3">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border-panel pb-3">
                 <div className="relative min-w-36 flex-1">
-                  <Search className="absolute left-2 top-2 size-4 text-text-tertiary" />
+                  <Search
+                    aria-hidden="true"
+                    className="absolute left-3 top-3 size-4 text-text-secondary"
+                  />
                   <Input
-                    className="h-8 pl-8 text-xs"
+                    className="h-10 pl-9 text-base sm:text-sm"
                     aria-label="Search evidence"
                     placeholder="Search host, IP, process, command…"
                     value={query}
@@ -500,34 +501,35 @@ export function DetectionLabPage() {
                 <button
                   type="button"
                   aria-pressed={matchedOnly}
-                  className={`flex h-8 items-center gap-1.5 rounded border px-2 text-xs ${matchedOnly ? 'border-accent-primary text-accent-primary' : 'border-border-default text-text-secondary'}`}
+                  className={`flex h-10 items-center rounded border px-3 text-xs ${matchedOnly ? 'border-accent-primary text-accent-primary' : 'border-border-default text-text-secondary'}`}
                   onClick={() => setMatchedOnly(!matchedOnly)}
                 >
-                  <Focus className="size-3.5" />
                   Matches only
                 </button>
               </div>
               {activeNode && (
                 <div className="flex items-center justify-between gap-2 border-b border-border-panel bg-bg-tertiary px-3 py-2 text-xs">
-                  <span className="truncate">
-                    Entity: <span className="font-mono text-accent-primary">{activeNode.value}</span>
+                  <span className="min-w-0 break-all">
+                    Entity:{' '}
+                    <span className="font-mono text-accent-primary">{activeNode.value}</span>
                   </span>
                   <button
                     type="button"
                     aria-label="Clear entity filter"
+                    className="flex size-8 shrink-0 items-center justify-center"
                     onClick={() => setSelectedNode(null)}
                   >
                     <X className="size-3.5" />
                   </button>
                 </div>
               )}
-              <div className="flex justify-between border-b border-border-subtle px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
-                <span>Time / observation</span>
+              <div className="flex justify-between border-b border-border-panel py-2 text-xs text-text-secondary">
+                <span>Time (UTC) / observation</span>
                 <span>{visibleEvents.length} events</span>
               </div>
-              <div className="max-h-[420px] overflow-y-auto">
+              <div className="max-h-[480px] overflow-y-auto">
                 {visibleEvents.length === 0 ? (
-                  <p className="p-6 text-center text-xs leading-5 text-text-secondary">
+                  <p className="py-6 text-sm leading-6 text-text-secondary">
                     {events.length
                       ? 'No events match this view. Clear a filter or move the replay forward.'
                       : 'Events will appear here when telemetry is available.'}
@@ -540,23 +542,28 @@ export function DetectionLabPage() {
                       onClick={() => {
                         setSelectedId(event.id)
                         setPanel('evidence')
+                        if (window.matchMedia('(max-width: 1023px)').matches) {
+                          window.requestAnimationFrame(() =>
+                            document.getElementById('evidence-panel')?.focus(),
+                          )
+                        }
                       }}
                       aria-pressed={event.id === selectedEvent?.id}
-                      className={`flex w-full items-start gap-3 border-b border-border-subtle border-l-2 px-3 py-3 text-left transition-colors ${event.id === selectedEvent?.id ? 'border-l-accent-primary bg-bg-tertiary' : 'border-l-transparent hover:bg-bg-secondary'}`}
+                      className={`flex w-full flex-wrap items-start gap-x-3 gap-y-1 border-b border-border-subtle border-l-2 px-2 py-3 sm:flex-nowrap sm:px-3 text-left transition-colors ${event.id === selectedEvent?.id ? 'border-l-accent-primary bg-bg-tertiary' : 'border-l-transparent hover:bg-bg-secondary'}`}
                     >
-                      <span className="mt-0.5 shrink-0 font-mono text-[10px] text-text-tertiary">
+                      <span className="w-full shrink-0 font-mono text-xs tabular-nums text-text-secondary sm:mt-0.5 sm:w-auto">
                         {time(event.event_time)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-medium">{event.title}</span>
-                        <span className="mt-1 block truncate font-mono text-[10px] text-text-secondary">
+                        <span className="block break-words text-sm font-medium">{event.title}</span>
+                        <span className="mt-1 block break-words font-mono text-xs text-text-secondary">
                           {event.hostname ?? event.source_ip ?? event.source}
                           {event.is_sample ? ' · fictional telemetry' : ''}
                         </span>
                       </span>
                       {matchIds.has(event.id) && (
-                        <span className="mt-0.5 rounded border border-severity-high/30 bg-severity-high/10 px-1.5 py-0.5 text-[9px] font-semibold text-severity-high">
-                          MATCH
+                        <span className="mt-0.5 shrink-0 text-xs font-medium text-severity-high">
+                          Match
                         </span>
                       )}
                     </button>
@@ -566,7 +573,7 @@ export function DetectionLabPage() {
             </section>
           </div>
 
-          <aside className="min-w-0 self-start overflow-hidden rounded-md border border-border-panel bg-bg-secondary">
+          <aside className="min-w-0 self-start border-t border-border-panel lg:border-t-0 lg:border-l lg:pl-5">
             <div
               className="flex border-b border-border-panel"
               role="tablist"
@@ -581,9 +588,8 @@ export function DetectionLabPage() {
                 tabIndex={panel === 'evidence' ? 0 : -1}
                 aria-controls="evidence-panel"
                 onClick={() => setPanel('evidence')}
-                className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-xs ${panel === 'evidence' ? 'border-accent-primary text-accent-primary' : 'border-transparent text-text-secondary'}`}
+                className={`flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 py-3 text-sm ${panel === 'evidence' ? 'border-accent-primary text-accent-primary' : 'border-transparent text-text-secondary'}`}
               >
-                <FileJson className="size-3.5" />
                 Evidence
               </button>
               <button
@@ -594,9 +600,8 @@ export function DetectionLabPage() {
                 tabIndex={panel === 'rule' ? 0 : -1}
                 aria-controls="rule-panel"
                 onClick={() => setPanel('rule')}
-                className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-xs ${panel === 'rule' ? 'border-accent-primary text-accent-primary' : 'border-transparent text-text-secondary'}`}
+                className={`flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 py-3 text-sm ${panel === 'rule' ? 'border-accent-primary text-accent-primary' : 'border-transparent text-text-secondary'}`}
               >
-                <SlidersHorizontal className="size-3.5" />
                 Rule studio
               </button>
             </div>
@@ -605,13 +610,13 @@ export function DetectionLabPage() {
                 id="evidence-panel"
                 role="tabpanel"
                 aria-labelledby="evidence-tab"
-                className="space-y-4 p-4"
+                tabIndex={-1}
+                className="space-y-4 py-4"
               >
                 {!selectedEvent ? (
-                  <div className="space-y-3 py-6 text-center">
-                    <Braces className="mx-auto size-8 text-text-tertiary" />
-                    <h2 className="text-sm">Every conclusion needs evidence.</h2>
-                    <p className="text-xs leading-5 text-text-secondary">
+                  <div className="space-y-3 py-3">
+                    <h2 className="text-sm">No event selected</h2>
+                    <p className="text-sm leading-6 text-text-secondary">
                       Select an event to inspect its raw fields and the exact conditions behind each
                       detection.
                     </p>
@@ -624,12 +629,12 @@ export function DetectionLabPage() {
                     <div>
                       <div className="mb-3 flex flex-wrap gap-2">
                         <SeverityBadge severity={selectedEvent.severity} />
-                        <span className="rounded border border-border-default px-2 py-0.5 text-[10px] text-text-secondary">
+                        <span className="self-center text-xs text-text-secondary">
                           {selectedEvent.source.replaceAll('_', ' ')}
                         </span>
                       </div>
                       <h2 className="break-words text-base font-medium">{selectedEvent.title}</h2>
-                      <p className="mt-2 font-mono text-[10px] text-text-secondary">
+                      <p className="mt-2 break-all font-mono text-xs text-text-secondary">
                         {new Date(selectedEvent.event_time).toISOString()}
                       </p>
                       {selectedEvent.is_sample && (
@@ -639,25 +644,23 @@ export function DetectionLabPage() {
                       )}
                     </div>
                     {selectedEvent.description && (
-                      <p className="break-words text-xs leading-5 text-text-secondary">
+                      <p className="break-words text-sm leading-6 text-text-secondary">
                         {selectedEvent.description}
                       </p>
                     )}
                     <div className="space-y-2 border-t border-border-panel pt-3">
-                      <h3 className="font-mono text-[10px] tracking-wider text-text-tertiary">
-                        DETECTION REASONING
-                      </h3>
+                      <h3 className="text-sm font-medium text-text-primary">Rule matches</h3>
                       {selectedMatches.length ? (
                         selectedMatches.map((match) => {
                           const rule = rules.find((item) => item.id === match.ruleId)!
                           return (
                             <div
                               key={match.ruleId}
-                              className="rounded border border-severity-high/25 bg-bg-primary p-3"
+                              className="border-l-2 border-severity-high pl-3 py-1"
                             >
                               <button
                                 type="button"
-                                className="text-left text-xs font-medium text-severity-high hover:underline"
+                                className="min-h-8 text-left text-sm font-medium text-text-primary hover:text-accent-primary hover:underline"
                                 onClick={() => {
                                   setRuleIndex(rules.indexOf(rule))
                                   setPanel('rule')
@@ -669,16 +672,15 @@ export function DetectionLabPage() {
                                 {match.reasons.map((reason, index) => (
                                   <li
                                     key={index}
-                                    className="flex items-start gap-1.5 break-all font-mono text-[10px] leading-4 text-text-secondary"
+                                    className="break-words font-mono text-xs leading-5 text-text-secondary"
                                   >
-                                    <Check className="mt-0.5 size-3 shrink-0 text-status-success" />
                                     {reason}
                                   </li>
                                 ))}
                               </ul>
                               {rule.techniqueId && (
                                 <Link
-                                  className="mt-2 inline-block font-mono text-[10px] text-accent-primary hover:underline"
+                                  className="mt-1 inline-flex min-h-8 items-center font-mono text-xs text-accent-primary hover:underline"
                                   to={`/attack?technique=${encodeURIComponent(rule.techniqueId)}`}
                                 >
                                   {rule.techniqueId}
@@ -688,7 +690,7 @@ export function DetectionLabPage() {
                           )
                         })
                       ) : (
-                        <p className="text-xs leading-5 text-text-secondary">
+                        <p className="text-sm leading-6 text-text-secondary">
                           {isWindowsProcessCreationEvent(selectedEvent)
                             ? 'No current rule matched. This is not a benign verdict.'
                             : 'Outside the starter rules’ scope. These rules require Windows process creation telemetry.'}
@@ -696,9 +698,7 @@ export function DetectionLabPage() {
                       )}
                     </div>
                     <div className="space-y-2 border-t border-border-panel pt-3">
-                      <h3 className="font-mono text-[10px] tracking-wider text-text-tertiary">
-                        OBSERVED FIELDS
-                      </h3>
+                      <h3 className="text-sm font-medium text-text-primary">Observed fields</h3>
                       <dl className="space-y-3">
                         {Object.entries({
                           Hostname: selectedEvent.hostname,
@@ -709,23 +709,25 @@ export function DetectionLabPage() {
                           .filter(([, value]) => value)
                           .map(([field, value]) => (
                             <div key={field}>
-                              <dt className="text-[10px] text-text-tertiary">{field}</dt>
-                              <dd className="mt-1 break-all font-mono text-[11px] leading-5">{value}</dd>
+                              <dt className="text-xs text-text-secondary">{field}</dt>
+                              <dd className="mt-1 break-all font-mono text-xs leading-5">
+                                {value}
+                              </dd>
                             </div>
                           ))}
                       </dl>
                     </div>
-                    <details className="rounded border border-border-panel bg-bg-primary p-3">
-                      <summary className="cursor-pointer text-xs text-text-secondary">
+                    <details className="border-y border-border-panel py-3">
+                      <summary className="min-h-6 cursor-pointer text-sm text-text-secondary">
                         Raw event payload
                       </summary>
-                      <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] text-text-secondary">
+                      <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all font-mono text-xs leading-5 text-text-secondary">
                         {JSON.stringify(selectedEvent.raw_data, null, 2)}
                       </pre>
                     </details>
                     {!localFile && (
                       <Link
-                        className="flex items-center gap-2 text-xs text-accent-primary hover:underline"
+                        className="flex min-h-8 items-center gap-2 text-sm text-accent-primary hover:underline"
                         to={`/events?event=${encodeURIComponent(selectedEvent.id)}`}
                       >
                         Open in event feed <ArrowRight className="size-3" />
@@ -735,12 +737,15 @@ export function DetectionLabPage() {
                 )}
               </div>
             ) : (
-              <div id="rule-panel" role="tabpanel" aria-labelledby="rule-tab" className="space-y-4 p-4">
+              <div
+                id="rule-panel"
+                role="tabpanel"
+                aria-labelledby="rule-tab"
+                tabIndex={-1}
+                className="space-y-4 py-4"
+              >
                 <div className="space-y-2">
-                  <label
-                    className="font-mono text-[10px] uppercase tracking-wider text-text-secondary"
-                    htmlFor="hunt-rule"
-                  >
+                  <label className="text-sm font-medium text-text-primary" htmlFor="hunt-rule">
                     Detection hypothesis
                   </label>
                   <select
@@ -755,16 +760,21 @@ export function DetectionLabPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs leading-5 text-text-secondary">{selectedRule.description}</p>
+                  <p className="text-sm leading-6 text-text-secondary">
+                    {selectedRule.description}
+                  </p>
                 </div>
                 {selectedRule.custom && (
-                  <div className="space-y-2 rounded border border-border-panel bg-bg-primary p-3">
-                    <label className="block text-[10px] text-text-secondary" htmlFor="custom-rule-title">
+                  <div className="space-y-2 border-y border-border-panel py-3">
+                    <label
+                      className="block text-xs text-text-secondary"
+                      htmlFor="custom-rule-title"
+                    >
                       Custom rule title
                     </label>
                     <Input
                       id="custom-rule-title"
-                      className="h-8 text-xs"
+                      className="h-10 text-base sm:h-9 sm:text-sm"
                       maxLength={256}
                       value={selectedRule.title}
                       onChange={(event) =>
@@ -776,7 +786,7 @@ export function DetectionLabPage() {
                       }
                     />
                     <label
-                      className="block text-[10px] text-text-secondary"
+                      className="block text-xs text-text-secondary"
                       htmlFor="custom-rule-description"
                     >
                       Custom rule description
@@ -794,37 +804,40 @@ export function DetectionLabPage() {
                         )
                       }
                     />
-                    <p className="text-[10px] leading-4 text-status-pending">
-                      Custom draft: inherited ATT&CK tags were removed. Classify the edited logic after
-                      review.
+                    <p className="text-xs leading-5 text-text-secondary">
+                      Custom draft: inherited ATT&CK tags were removed. Classify the edited logic
+                      after review.
                     </p>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded border border-status-pending/30 px-2 py-1 font-mono text-[9px] uppercase text-status-pending">
+                  <span className="text-xs text-text-secondary">
                     Experimental · Windows process
                   </span>
                   <span className="font-mono text-xs text-severity-high">
-                    {matches.filter((match) => match.ruleId === selectedRule.id).length} matches
+                    {matches.filter((match) => match.ruleId === selectedRule.id).length}{' '}
+                    {matches.filter((match) => match.ruleId === selectedRule.id).length === 1
+                      ? 'event matches'
+                      : 'events match'}{' '}
+                    this rule
                   </span>
                 </div>
                 <div className="space-y-3">
-                  <div className="flex justify-between text-[10px] uppercase tracking-wide text-text-secondary">
+                  <div className="flex flex-wrap justify-between gap-1 text-xs text-text-secondary">
                     <span>All conditions must match</span>
                     <span>Case insensitive</span>
                   </div>
                   {selectedRule.conditions.map((condition, index) => (
-                    <div
-                      key={index}
-                      className="space-y-2 rounded border border-border-panel bg-bg-primary p-2"
-                    >
-                      <div className="flex gap-2">
+                    <div key={index} className="space-y-2 border-l-2 border-border-default pl-3">
+                      <div className="flex flex-wrap gap-2">
                         <select
                           aria-label={`Condition ${index + 1} field`}
-                          className={`${controlClass} flex-1`}
+                          className={`${controlClass} min-w-32 flex-1`}
                           value={condition.field}
                           onChange={(event) =>
-                            updateCondition(index, { field: event.target.value as DetectionField })
+                            updateCondition(index, {
+                              field: event.target.value as DetectionField,
+                            })
                           }
                         >
                           {fields.map((field) => (
@@ -849,7 +862,7 @@ export function DetectionLabPage() {
                           <button
                             type="button"
                             aria-label={`Remove condition ${index + 1}`}
-                            className="text-text-secondary hover:text-severity-critical"
+                            className="flex size-9 shrink-0 items-center justify-center text-text-secondary hover:text-severity-critical"
                             onClick={() =>
                               setRules((current) =>
                                 current.map((rule, i) =>
@@ -869,7 +882,7 @@ export function DetectionLabPage() {
                       </div>
                       <Input
                         aria-label={`Condition ${index + 1} value`}
-                        className="h-8 font-mono text-[11px]"
+                        className="h-10 font-mono text-base sm:h-9 sm:text-sm"
                         maxLength={512}
                         value={condition.value}
                         onChange={(event) => updateCondition(index, { value: event.target.value })}
@@ -882,9 +895,9 @@ export function DetectionLabPage() {
                     Enter a title and a value for every condition before exporting.
                   </p>
                 )}
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="ghost"
                     disabled={selectedRule.conditions.length >= 6}
                     onClick={() =>
@@ -895,7 +908,11 @@ export function DetectionLabPage() {
                                 ...customDraft(rule, i),
                                 conditions: [
                                   ...rule.conditions,
-                                  { field: 'CommandLine', operator: 'contains', value: '' },
+                                  {
+                                    field: 'CommandLine',
+                                    operator: 'contains',
+                                    value: '',
+                                  },
                                 ],
                               }
                             : rule,
@@ -907,7 +924,7 @@ export function DetectionLabPage() {
                     Condition
                   </Button>
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="ghost"
                     onClick={() =>
                       setRules((current) =>
@@ -919,8 +936,8 @@ export function DetectionLabPage() {
                     Reset rule
                   </Button>
                 </div>
-                <div className="border-t border-border-panel pt-3 text-xs leading-5 text-text-secondary">
-                  <h3 className="mb-1 font-medium text-text-primary">Before you escalate</h3>
+                <div className="border-t border-border-panel pt-3 text-sm leading-6 text-text-secondary">
+                  <h3 className="mb-1 font-medium text-text-primary">False-positive review</h3>
                   <ul className="list-disc space-y-1 pl-4">
                     {selectedRule.falsepositives.map((item) => (
                       <li key={item}>{item}</li>
@@ -929,7 +946,7 @@ export function DetectionLabPage() {
                 </div>
                 <div className="space-y-2 border-t border-border-panel pt-3">
                   <button
-                    className="flex w-full items-center justify-between text-xs text-accent-primary"
+                    className="flex min-h-9 w-full items-center justify-between text-sm text-accent-primary"
                     type="button"
                     aria-expanded={showSigma}
                     onClick={() => setShowSigma(!showSigma)}
@@ -943,7 +960,7 @@ export function DetectionLabPage() {
                   {showSigma && (
                     <pre
                       aria-label="Sigma YAML"
-                      className="max-h-80 overflow-auto rounded bg-bg-primary p-3 font-mono text-[10px] leading-5 text-text-secondary"
+                      className="max-h-80 overflow-auto bg-bg-surface p-3 font-mono text-xs leading-5 text-text-secondary"
                     >
                       {sigma}
                     </pre>
@@ -964,41 +981,45 @@ export function DetectionLabPage() {
                     <Download />
                     Export Sigma draft
                   </Button>
-                  <p className="text-[10px] leading-4 text-text-tertiary">
-                    Draft rules require analyst review, SIEM field mapping and backend validation. Edits live
-                    in this tab and reset on reload.
+                  <p className="text-xs leading-5 text-text-secondary">
+                    Draft rules require analyst review, SIEM field mapping and backend validation.
+                    Edits live in this tab and reset on reload.
                   </p>
                 </div>
               </div>
             )}
           </aside>
         </div>
-        <details className="rounded-md border border-border-panel bg-bg-surface p-4 text-xs text-text-secondary">
-          <summary className="cursor-pointer font-medium">Telemetry format & analysis limits</summary>
+        <details className="border-t border-border-panel py-4 text-sm text-text-secondary">
+          <summary className="min-h-6 cursor-pointer font-medium">
+            Telemetry format & analysis limits
+          </summary>
           <div className="mt-3 space-y-3 leading-5">
             <p>
-              Local files stay in memory in this tab: JSON arrays, an object with an events array, a single
-              event, or JSONL; up to 500 events and 2 MB. Use the SentinelBoard event format with a title and
-              a timezone-qualified event_time. Nothing is written to your workspace.
+              Local files stay in memory in this tab: JSON arrays, an object with an events array, a
+              single event, or JSONL; up to 500 events and 2 MB. Use the SentinelBoard event format
+              with a title and a timezone-qualified event_time. Nothing is written to your
+              workspace.
             </p>
-            <pre className="overflow-x-auto rounded bg-bg-primary p-3 font-mono text-[10px]">
+            <pre className="overflow-x-auto bg-bg-surface p-3 font-mono text-xs leading-5">
               {
                 '{ "title": "Process observed", "event_time": "2026-11-16T10:00:00Z",\n  "source": "windows_event", "hostname": "YOUR_HOST",\n  "raw_data": { "EventID": 1, "ProviderName": "Microsoft-Windows-Sysmon",\n    "Image": "YOUR_PROCESS_PATH", "CommandLine": "YOUR_COMMAND_LINE" } }'
               }
             </pre>
             <p>
-              The starter rules support Sysmon Event ID 1, Windows Security 4688 and explicit Windows
-              process_creation records, including Wazuh Windows event data. Missing telemetry cannot establish
-              that a threat is absent. Rule matches are investigation leads, not confirmed incidents. ATT&CK
-              tags describe the rule hypothesis and are not automatically written to events.
+              The starter rules support Sysmon Event ID 1, Windows Security 4688 and explicit
+              Windows process_creation records, including Wazuh Windows event data. Missing
+              telemetry cannot establish that a threat is absent. Rule matches are investigation
+              leads, not confirmed incidents. ATT&CK tags describe the rule hypothesis and are not
+              automatically written to events.
             </p>
             <p>
-              Workspace analysis is a snapshot of the latest 500 events. Replay and filters narrow the
-              investigation export. Graphs show up to six hosts and six IPs by event count; the evidence list
-              still includes every loaded event. All timestamps are shown in UTC.
+              Workspace analysis is a snapshot of the latest 500 events. Replay and filters narrow
+              the investigation export. Graphs show up to six hosts and six IPs by event count; the
+              evidence list still includes every loaded event. All timestamps are shown in UTC.
             </p>
             <a
-              className="text-accent-primary hover:underline"
+              className="inline-flex min-h-6 items-center text-accent-primary hover:underline"
               href="https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html"
               target="_blank"
               rel="noreferrer"

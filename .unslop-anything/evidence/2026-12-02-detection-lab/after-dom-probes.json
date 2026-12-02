@@ -1,0 +1,266 @@
+[
+  {
+    "phase": "after",
+    "width": 375,
+    "probe": {
+      "viewport": [
+        375,
+        812
+      ],
+      "controls": 31,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [
+        "A:T1059.001 x2"
+      ],
+      "clickableNonControls": [],
+      "clipped": [],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "12": 81,
+        "14": 26,
+        "16": 1,
+        "18": 1,
+        "20": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  },
+  {
+    "phase": "after",
+    "width": 768,
+    "probe": {
+      "viewport": [
+        768,
+        900
+      ],
+      "controls": 31,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [
+        "A:T1059.001 x2"
+      ],
+      "clickableNonControls": [],
+      "clipped": [],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "12": 82,
+        "14": 26,
+        "16": 1,
+        "18": 1,
+        "20": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  },
+  {
+    "phase": "after",
+    "width": 1280,
+    "probe": {
+      "viewport": [
+        1280,
+        900
+      ],
+      "controls": 29,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [
+        "A:T1059.001 x2"
+      ],
+      "clickableNonControls": [],
+      "clipped": [],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "12": 82,
+        "14": 24,
+        "16": 1,
+        "18": 1,
+        "20": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  },
+  {
+    "phase": "after",
+    "width": 1920,
+    "probe": {
+      "viewport": [
+        1920,
+        900
+      ],
+      "controls": 29,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [
+        "A:T1059.001 x2"
+      ],
+      "clickableNonControls": [],
+      "clipped": [],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "12": 82,
+        "14": 24,
+        "16": 1,
+        "18": 1,
+        "20": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  },
+  {
+    "panel": "rule",
+    "probe": {
+      "viewport": [
+        375,
+        812
+      ],
+      "controls": 40,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [],
+      "clickableNonControls": [],
+      "clipped": [],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "12": 68,
+        "14": 27,
+        "16": 1,
+        "18": 1,
+        "20": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  },
+  {
+    "textScaling": 200,
+    "overflow": 0,
+    "probe": {
+      "viewport": [
+        1280,
+        900
+      ],
+      "controls": 38,
+      "noName": [],
+      "small": [
+        "Load local event file 1x1"
+      ],
+      "positiveTabindex": 0,
+      "imgNoAlt": 0,
+      "h1": 1,
+      "dupNames": [],
+      "clickableNonControls": [],
+      "clipped": [
+        "test-host-a",
+        "test-host-b",
+        "198.51.100.8",
+        "192.0.2.10",
+        "192.0.2.20"
+      ],
+      "pageOverflow": 0,
+      "overflowOffenders": [],
+      "meaningAlone": [],
+      "tooltips": {
+        "total": 0,
+        "onControl": 0,
+        "insideControl": 0
+      },
+      "sizes": {
+        "24": 69,
+        "28": 26,
+        "36": 1,
+        "40": 4
+      },
+      "smallText": 0,
+      "contrastFailTotal": 0,
+      "contrastFails": [],
+      "contrastUnchecked": 0,
+      "copy": [],
+      "questionsInCopy": []
+    }
+  }
+]

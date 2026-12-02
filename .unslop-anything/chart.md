@@ -23,6 +23,8 @@ SOC analysts at a desk, with keyboard navigation and occasional narrow-screen ac
 - Severity colors, sample-data labels and operational status labels are meaningful information. Do not remove them to reduce detector counts.
 - The icon rail is an established navigation choice. A mobile navigation redesign needs a separate decision.
 
+- Detection Lab: source scope and explicit sample labels remain visible. Desktop co-occurrence links become a compact entity index on phones; native buttons retain the same filters. Mobile jump controls supplement the existing panel order.
+
 ## Off limits for a visual treatment
 Authentication contracts, database schemas, RLS, enrichment/detection logic, ingestion, telemetry provenance, and service integrations. No fabricated production data or metrics. No new runtime dependencies.
 
