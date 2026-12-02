@@ -36,7 +36,7 @@ These are qualitative design judgments for this scope, not measured product or h
 ## Verification
 
 - Production build, TypeScript check, unit suite and lint passed. 93 unit tests; lint retains four pre-existing React fast-refresh warnings.
-- Full browser regression suite passed (18 tests); an additional responsive-auth check and final dashboard checks were run after the last visual adjustment.
+- Full browser regression suite passed locally (18 tests before the final responsive-auth addition); CI then passed all 19 browser tests. Final local dashboard/auth checks also passed after the last visual adjustment.
 - Dashboard overflow assertions at 320, 375, 768, 1280 and 1920 CSS pixels, including long unbroken event/hostname text. Browser Back, selected-event/case links, stable sidebar width, skip link and visible focus checked.
 - Login/signup labels, confirmation focus, error distinctions, error retention, and unavailable-versus-empty dashboard/retry checked using isolated service responses.
 - Browser visual checks include dashboard at 375, 768, 1280 and 1920, mobile signup/confirmation, and tablet login. All screenshots below use isolated QA fixtures, not production telemetry; relative times change naturally between captures.
@@ -60,6 +60,12 @@ A reviewer received only after screenshots and the product description. It recog
 
 [Before dashboard](../evidence/2026-12-02-dashboard-auth/dashboard-before.jpg) · [After dashboard](../evidence/2026-12-02-dashboard-auth/dashboard-after.jpg) · [Mobile dashboard](../evidence/2026-12-02-dashboard-auth/dashboard-after-mobile.jpg) · [Email confirmation](../evidence/2026-12-02-dashboard-auth/signup-confirmation.jpg)
 
+## Deployment and dependency audit
+
+The UI was committed as `6393ca0f54b38fdecf9381bf2f41aee68a9c5adf`, pushed to main, and deployed successfully by Vercel. The live dashboard returned HTTP 200 with the new asset, and the authenticated browser loaded actual workspace counts and the empty event/incident states. No QA fixtures were inserted into production. Temporary QA harness files and the local server were removed/stopped; the built assets contain no test-origin or test-token markers.
+
+[GitHub Actions run 46858862127](https://github.com/nonbothack/SentinelBoard/actions/runs/46858862127) passed lint, 93 unit tests, build/type-check and 19 browser tests, but **failed the dependency audit**. The subsequent Edge Function type-check step was skipped. The existing dependency tree now reports 1 critical, 1 high and 5 moderate findings. The newly published [React Router route-matching advisory](https://github.com/advisories/GHSA-x8j4-g9rr-8j87) requires a patched major version relative to the installed v6; the [cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) concerns Windows batch command execution in the CLI toolchain. The earlier cleanup blueprint reserves the router major upgrade for a separate task. Dependencies and the CI security threshold were left unchanged. README security notes were updated to remove the stale claim that the high-severity gate passes.
+
 ## Not checked / remaining limitations
 
 - Performance was not profiled; no latency, smoothness or Core Web Vitals claim.
@@ -74,4 +80,4 @@ A reviewer received only after screenshots and the product description. It recog
 ## File accounting
 
 Created: this report, `.unslop-anything/chart.md`, four review evidence images.
-Modified: `Layout`, `Sidebar`, `CommandBar`, shared button/CSS, the three dashboard components, Dashboard/Login/Signup pages, the existing component-state test, and the browser regression suite.
+Modified: `Layout`, `Sidebar`, `CommandBar`, shared button/CSS, the three dashboard components, Dashboard/Login/Signup pages, the existing component-state test, the browser regression suite, and README security status.
